@@ -1,95 +1,60 @@
-# 🦎 DFMGNet: RGB-D Camouflaged Object Detection With Mamba Fusion and Dynamic Frequency-aware Refinement
+# DFMGNet: RGB-D Camouflaged Object Detection With Mamba Fusion and Dynamic Frequency-aware Refinement
 
-![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)
-![PyTorch 1.12+](https://img.shields.io/badge/PyTorch-1.12%2B-ee4c2c.svg)
-![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)
+Official PyTorch implementation of **DFMGNet** for RGB-D camouflaged object detection.
 
-**[Paper (Under Review)](#)** | **[Baidu Netdisk](#pretrained-models)** 
+[Downloads](#downloads) · [Inference](#inference) · [Evaluation](#evaluation)
 
-Official PyTorch implementation of **DFMGNet**. A novel dual-branch architecture for RGB-D Camouflaged Object Detection.
+## Downloads
 
+| Resource | Link | Extraction code |
+| --- | --- | --- |
+| DFMGNet model checkpoints (`checkpoints/`) | [Baidu Netdisk](https://pan.baidu.com/s/1ds41nrxrOxRTu8ZK2Cii1w?pwd=dyks) | `dyks` |
+| Prediction maps (`COD_result/`) | [Baidu Netdisk](https://pan.baidu.com/s/1-gvenOjBPWlmTWG_SqoAmA?pwd=8wuy) | `8wuy` |
 
-## 🚀 Highlights
+- **Inference.** Place the downloaded `checkpoints/` directory in the repository root. `test.py` loads `./checkpoints/ckpt/DFMG_epoch_best.pth`.
+- **Evaluation.** Place the downloaded `COD_result/` directory under `./final/` so the dataset directories are directly under `./final/COD_result/`. You can also pass a different location with `eval.py --pred_root`.
 
-- 🐍 **MGAF (Mamba-Guided Attention Fusion):** An innovative module for adaptive RGB-D cross-modal interaction.
-- 🌊 **FAME (Frequency-Aware Multi-scale Enhancement):** Dynamic high-frequency refinement in the frequency domain.
-- 🔄 **Iterative Decoder:** Progressively restores object structures and significantly improves boundary quality.
-- 🏆 **Comprehensive Evaluation:** Achieves state-of-the-art performance across major RGB-D COD benchmarks (**CAMO, CHAMELEON, COD10K, NC4K**).
+## Framework Overview
 
----
-
-## 🖼️ Framework Overview
+Two PVT-v2-b5 backbones encode the RGB image and depth map. Mamba-Guided Attention Fusion (MGAF) combines the two streams, Frequency-Aware Multi-scale Enhancement (FAME) refines high-frequency features, and the iterative decoder produces object predictions and auxiliary edge maps.
 
 <p align="center">
-  <!-- 请在此处替换为你的网络结构图路径 -->
   <img src="figs/overview.jpg" alt="DFMGNet Architecture" width="90%">
 </p>
 
-> **DFMGNet** follows a dual-branch RGB-D pipeline. RGB images and depth maps are first encoded by two PVT backbones, then fused by **MGAF**, refined by **FAME** in the frequency domain, and finally decoded iteratively to generate accurate camouflaged object predictions and auxiliary edge maps.
-
----
-
-## 📊 Qualitative Results
+## Qualitative Results
 
 <p align="center">
-  <!-- 请在此处替换为你的可视化结果对比图路径 -->
-  <img src="figs/result.jpg" alt="Visual Results" width="90%">
+  <img src="figs/result.jpg" alt="Qualitative comparison of camouflaged object predictions" width="90%">
 </p>
 
-> Visual comparison of DFMGNet against other state-of-the-art methods. Our model successfully captures accurate object boundaries even in highly challenging camouflaged scenarios.
+## Setup
 
----
-
-## ⚙️ Setup & Requirements
-
-**Environment:** Python 3.8+ | PyTorch 1.12+ | CUDA-enabled GPU
-
-Install the required dependencies easily via pip:
+Run the commands below from the repository root. For training and inference, use a CUDA-enabled GPU and install matching CUDA builds of PyTorch and torchvision. The Mamba modules also require `selective_scan_cuda_core` and a `selective_scan` package that exports `selective_scan_fn`.
 
 ```bash
-pip install torch torchvision numpy opencv-python pillow tqdm tensorboardX einops timm matplotlib onnx termcolor
-# Optional for profiling
-pip install fvcore thop ptflops
+python -m pip install numpy opencv-python pillow tqdm tensorboardX einops timm matplotlib onnx fvcore
 ```
 
----
+## Dataset Preparation
 
-## 📂 Dataset Preparation
-
-Please organize your datasets as follows. Note that the training set requires `RGB`, `depth`, `GT`, and `Edge` maps, while testing sets only require `RGB`, `depth`, and `GT`.
+Place `Data/` alongside `DFMGNet/` to use the paths in the examples below. Use grayscale depth maps.
 
 ```text
-Data/
-└── COD/
-    ├── train/           # Contains: RGB/, depth/, GT/, Edge/
-    └── test/
-        ├── CAMO/        # Contains: RGB/, depth/, GT/
-        ├── CHAMELEON/   # Contains: RGB/, depth/, GT/
-        ├── COD10K/      # Contains: RGB/, depth/, GT/
-        └── NC4K/        # Contains: RGB/, depth/, GT/
+├── DFMGNet/
+└── Data/
+    └── COD/
+        ├── train/          # RGB/, depth/, GT/, Edge/
+        └── test/
+            ├── CAMO/       # RGB/, depth/, GT/
+            ├── CHAMELEON/  # RGB/, depth/, GT/
+            ├── COD10K/     # RGB/, depth/, GT/
+            └── NC4K/       # RGB/, depth/, GT/
 ```
-*💡 **Note:** The current implementation assumes grayscale depth maps and automatically repeats them to 3 channels during loading.*
 
----
+## Training
 
-## 📦 Pretrained Models
-
-You can download our code package and pretrained models via Baidu Netdisk:
-
-| Resource | Link | Extraction Code |
-| :--- | :--- | :---: |
-| 🗂️ **Code & Result Pkg** (`final.zip`) | [Baidu Netdisk](https://pan.baidu.com/s/1gJN_ac6Lnd0KwyqyoTuVLQ?pwd=2025) | `2025` |
-| 🧠 **Pretrained Model** (`DFMG_epoch_best.pth`) | [Baidu Netdisk](https://pan.baidu.com/s/165KLBru6dYmhwBZBScvX2g?pwd=2025) | `2025` |
-
-**Placement:**
-- Put the pretrained model at: `./checkpoints/ckpt/DFMG_epoch_best.pth`
-- Put the PVT backbone weights at: `./pretrain/pvt_v2_b5.pth`
-
----
-
-## 🏃 Training
-
-Modify dataset and checkpoint paths in `options.py` as needed, then run:
+To initialize both backbone branches, place `pvt_v2_b5.pth` in `./pretrain/` and pass it with `--load`. [PVT project and pretrained weights](https://github.com/whai362/PVT)
 
 ```bash
 python train.py \
@@ -105,16 +70,23 @@ python train.py \
   --save_path ./checkpoints/ckpt/
 ```
 
----
+## Inference
 
-## 🔍 Inference & Evaluation
-
-To generate prediction maps on the benchmark datasets, simply run:
+With the DFMGNet checkpoint in place, run inference on CAMO, CHAMELEON, COD10K, and NC4K.
 
 ```bash
 python test.py --gpu_id 0 --test_path ../Data/COD/test/
 ```
 
-Prediction maps will be saved sequentially to `./final/COD_result/`.
+`test.py` saves predictions to `./final/COD_result/<dataset>/` and edge maps to `./final/COD_result/<dataset>/edge/`.
 
+## Evaluation
 
+Evaluate the downloaded prediction maps or your own predictions against the ground-truth masks in `../Data/COD/test/<dataset>/GT/`.
+
+```bash
+python -m pip install numpy opencv-python tqdm scipy pandas openpyxl
+python eval.py --gt_root ../Data/COD/test/ --pred_root ./final/COD_result/
+```
+
+The script prints the metrics and writes `COD_Evaluation_Results.xlsx` to the repository root.
