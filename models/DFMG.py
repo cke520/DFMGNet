@@ -260,7 +260,20 @@ class FAME(nn.Module):
         low_mask = (dist <= cutoff_low).float().unsqueeze(0).unsqueeze(0);
         high_mask = (dist > cutoff_high).float().unsqueeze(0).unsqueeze(0);
         total = low_mask + high_mask + 1e-6;
-        return low_mask / total, high_mask / total
+        low_mask, high_mask = low_mask / total, high_mask / total
+
+        if torch.is_grad_enabled():
+            # Backpropagate through the normalized soft masks while keeping
+            # the original hard masks in the forward pass. The sigmoid scale
+            # is one frequency-grid unit.
+            soft_low = (cutoff_low - dist).sigmoid().unsqueeze(0).unsqueeze(0)
+            soft_high = (dist - cutoff_high).sigmoid().unsqueeze(0).unsqueeze(0)
+            soft_total = soft_low + soft_high + 1e-6
+            soft_low, soft_high = soft_low / soft_total, soft_high / soft_total
+            low_mask = low_mask + (soft_low - soft_low.detach())
+            high_mask = high_mask + (soft_high - soft_high.detach())
+
+        return low_mask, high_mask
 
 
 class SELayer(nn.Module):
